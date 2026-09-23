@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Factory Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="navbar-inner">
+    <div class="brand">
+      <span class="brand-mark">SF</span>
+      <div class="brand-text">
+        <div class="brand-title">Smart Factory</div>
+        <div class="brand-sub">Assembly line control</div>
+      </div>
+    </div>
+
+    <div class="nav-tabs" role="tablist">
+      <button class="nav-tab active" data-page="dashboard">Dashboard</button>
+      <button class="nav-tab" data-page="register">Register Order</button>
+      <button class="nav-tab" data-page="add-station">Add Workstation</button>
+      <button class="nav-tab" data-page="delete-station">Delete Workstation</button>
+    </div>
+
+    <div class="clock" id="clock"></div>
+  </div>
+</nav>
+
+<div class="shell">
+
+  <!-- ============ DASHBOARD PAGE ============ -->
+  <div class="page active" id="page-dashboard">
+
+    <div class="status-strip">
+      <div class="status-cell status-blue">
+        <div class="label">Waiting queue</div>
+        <div class="value" id="stat-queue">0 units</div>
+      </div>
+      <div class="status-cell status-amber">
+        <div class="label">Active item</div>
+        <div class="value" id="stat-active">Idle line</div>
+      </div>
+      <div class="status-cell status-teal">
+        <div class="label">Completed</div>
+        <div class="value" id="stat-complete">0 units</div>
+      </div>
+    </div>
+
+    <section>
+      <div class="section-head">
+        <h2>Assembly line</h2>
+        <span class="hint">stations run head → tail</span>
+      </div>
+      <div class="line-track" id="line-track"></div>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Control panel</h2></div>
+      <div class="control-row">
+        <button class="btn btn-primary" id="btn-load">Load next</button>
+        <button class="btn btn-teal" id="btn-advance">Advance line</button>
+        <button class="btn btn-amber" id="btn-rework">Rework</button>
+        <button class="btn btn-success" id="btn-finish">Finish</button>
+      </div>
+      <p class="control-hint" id="finish-hint"></p>
+    </section>
+
+    <section>
+      <div class="bottom-grid">
+        <div>
+          <div class="section-head"><h2>Pending orders</h2></div>
+          <div class="list-panel" id="pending-list"></div>
+        </div>
+        <div>
+          <div class="section-head"><h2>Completed orders</h2></div>
+          <div class="list-panel" id="completed-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="bottom-grid">
+        <div>
+          <div class="section-head"><h2>Routing audit trail</h2></div>
+          <div class="routing-audit empty" id="routing-audit">No order currently moving through the line.</div>
+        </div>
+        <div>
+          <div class="section-head"><h2>Live log stream</h2></div>
+          <div class="log-stream" id="log-stream"></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ============ REGISTER ORDER PAGE ============ -->
+  <div class="page" id="page-register">
+    <div class="page-heading">
+      <h2>Register a new order</h2>
+      <p>Add a product to the waiting queue. It'll be picked up next time you hit "Load next" on the dashboard.</p>
+    </div>
+
+    <div class="panel panel-wide">
+      <form id="order-form">
+        <div class="field">
+          <label for="order-id">Order ID</label>
+          <input type="number" id="order-id" min="100" max="999" value="104" required>
+        </div>
+        <div class="field">
+          <label for="order-name">Product name</label>
+          <input type="text" id="order-name" value="Smart Drone Kit" required>
+        </div>
+        <button type="submit" class="btn btn-primary form-submit">Add to production line</button>
+      </form>
+      <div class="form-msg" id="order-msg"></div>
+    </div>
+  </div>
+
+  <!-- ============ ADD WORKSTATION PAGE ============ -->
+  <div class="page" id="page-add-station">
+    <div class="page-heading">
+      <h2>Add a workstation</h2>
+      <p>Extend the assembly line with a new station. It's appended to the end of the line. Station IDs are suggested automatically based on what's already in use.</p>
+    </div>
+
+    <div class="panel panel-wide">
+      <form id="station-form">
+        <div class="field">
+          <label for="stn-id">Station ID</label>
+          <select id="stn-id" required></select>
+        </div>
+        <div class="field">
+          <label for="stn-name">Station name</label>
+          <input type="text" id="stn-name" placeholder="Station 4: Packaging" required>
+        </div>
+        <div class="field">
+          <label for="stn-desc">Description</label>
+          <input type="text" id="stn-desc" placeholder="Packages final unit for delivery">
+        </div>
+        <button type="submit" class="btn btn-teal form-submit">Add station to line</button>
+      </form>
+      <div class="form-msg" id="station-msg"></div>
+    </div>
+  </div>
+
+  <!-- ============ DELETE WORKSTATION PAGE ============ -->
+  <div class="page" id="page-delete-station">
+    <div class="page-heading">
+      <h2>Remove a workstation</h2>
+      <p>Delete a station from the line. You can't remove the last remaining station, or one an order is currently sitting in.</p>
+    </div>
+
+    <div class="panel panel-wide">
+      <div class="field">
+        <label for="stn-select">Select station</label>
+        <select id="stn-select"></select>
+      </div>
+      <button class="btn btn-danger form-submit" id="btn-delete-station">Delete selected station</button>
+      <div class="form-msg" id="delete-msg"></div>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast-wrap"></div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
